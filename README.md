@@ -1,1 +1,1 @@
-# pub_dmx_cap
+# Publication: Dmx analysis of the CaP scale
