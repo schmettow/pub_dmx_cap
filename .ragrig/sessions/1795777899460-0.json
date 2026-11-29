@@ -1,0 +1,33 @@
+{
+  "id": "1795777899460-0",
+  "created": {
+    "secs_since_epoch": 1795777899,
+    "nanos_since_epoch": 460313071
+  },
+  "updated": {
+    "secs_since_epoch": 1795778011,
+    "nanos_since_epoch": 997770462
+  },
+  "config": {
+    "chat_backend": "OpenRouter",
+    "chat_model": "openrouter/auto",
+    "embed_backend": "OpenRouter",
+    "embed_model": "openai/text-embedding-3-small",
+    "memory_strategy": "transcript",
+    "memory_backend": "",
+    "memory_model": "",
+    "top_k": 120,
+    "similarity_threshold": 0.04,
+    "model_ctx_tokens": 1048576
+  },
+  "turns": [
+    {
+      "role": "User",
+      "text": "I did a designometric analysis using flat designometrics (@Schmettow20025). A reviewer criticizes, that I have used a flattened the matrix and thereby suppressed the \"noise\" from participants. I found out that blavaan can do multilevel analysis. Note that the participant estimates are nuisance parameters in this context. How do I structure my data (currently in long format, with standard identifiers part, design, item) and how do I formulate a two-level model in blavaan?\n\nThe edit target is the marked selection at range 7861..8586 (digest b3:4c1c81290d7d3f79). Return exactly one scico:v1:replace block for that selection."
+    },
+    {
+      "role": "Assistant",
+      "text": "To fit a two-level CFA in `blavaan`, you need to reshape your data from long format to item-wide format and specify separate within-design (`level: 1`) and between-design (`level: 2`) measurement models.\n\n### 1. Data structure\n`blavaan` (following `lavaan`) expects **wide format across items**: one column per item (`ep1`, `ep2`, …, `ip1`, `ip2`, …), one row per `(design, part)` encounter, and a column identifying the level-2 cluster (`design`). You can reshape `D_1` with `tidyr::pivot_wider()` (adjust `values_from = rating` if your response column in `D_1` is named differently) and ensure the item columns are numeric.\n\n### 2. Two-level model in `blavaan`\nUse `lavaan`'s `level: 1` and `level: 2` syntax and pass `cluster = \"design\"` to `bcfa()`:\n\n- **`level: 2` (between-design):** Captures the designometric factor structure (`EP` and `IP` across designs), which is the target of inference.\n- **`level: 1` (within-design):** Absorbs participant-level differences and participant × design noise as nuisance parameters.\n\n### Methodological and software notes\n- **Continuous vs. ordinal indicators:** Two-level SEM in `lavaan` currently only supports continuous data (@Rosseel2021), and `blavaan`'s marginal Stan implementation likewise relies on multivariate normal likelihoods (@Merkle2021). Consequently, `ordered = item_cols` is removed in the two-level `bcfa()` call and items are treated as numeric.\n- **Nested vs. crossed structure:** Passing `cluster = \"design\"` treats participants as nested within designs rather than crossed across designs. Because participant estimates are nuisance parameters here, this pragmatically isolates the between-design covariance from participant noise, though it does not explicitly model crossed participant random intercepts as in full multilevel/IRT designometric models (@Schmettow2025).\n\n```scico:v1:replace target=\"7861..8586\"\n# Reshape long data (part, design, item, rating) to wide format for blavaan\ndat_cfa_2l <- D_1 %>%\n  pivot_wider(\n    id_cols     = c(design, part),\n    names_from  = item,\n    values_from = rating\n  ) %>%\n  mutate(across(matches(\"^(ep|ip)\\\\d+\"), as.numeric))\n\n# Identify EP and IP item columns\nitem_cols_2l <- names(dat_cfa_2l) %>% str_subset(\"^(ep|ip)\\\\d+\")\nep_items     <- item_cols_2l[str_starts(item_cols_2l, \"ep\")]\nip_items     <- item_cols_2l[str_starts(item_cols_2l, \"ip\")]\n\nstopifnot(length(ep_items) >= 2, length(ip_items) >= 2)\n\n# Specify 2-level CFA:\n# - level: 1 absorbs within-design (participant) nuisance variance\n# - level: 2 models the between-design (designometric) factor structure\ncap_model_2l <- paste0(\n  \"level: 1\\n\",\n  \"  EP =~ \", paste(ep_items, collapse = \" + \"), \"\\n\",\n  \"  IP =~ \", paste(ip_items, collapse = \" + \"), \"\\n\",\n  \"level: 2\\n\",\n  \"  EP =~ \", paste(ep_items, collapse = \" + \"), \"\\n\",\n  \"  IP =~ \", paste(ip_items, collapse = \" + \")\n)\ncat(cap_model_2l, \"\\n\")\n\n# Fit two-level Bayesian CFA (continuous indicators; cluster = design)\nfit_cfa_2l <- bcfa(\n  model    = cap_model_2l,\n  data     = dat_cfa_2l,\n  cluster  = \"design\",\n  std.lv   = TRUE,       # fix factor variances at both levels\n  n.chains = 4, burnin = 2000, sample = 4000\n)\n\nsummary(fit_cfa_2l, fit.measures = TRUE, standardized = TRUE)\n```"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+bibtex = ["pub_dmx_cap.bib"]
+document = [
+    "NewCaPCode.qmd",
+    "README.md",
+]
+ragrig = "./.ragrig"
+homepage = "NewCaPCode.qmd"

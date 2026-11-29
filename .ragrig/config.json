@@ -1,0 +1,6 @@
+{
+  "memory": {
+    "strategy": "transcript"
+  },
+  "hybrid": true
+}

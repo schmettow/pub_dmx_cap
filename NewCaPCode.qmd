@@ -1,0 +1,332 @@
+---
+title: "CaP Questionnaire CFA"
+author: "Ece Çatar"
+format: html
+editor: visual
+---
+
+# 1.) Setup
+
+```{r}
+
+# install.packages(c("tidyverse","janitor","brms","tidybayes","stringr","blavaan"))
+
+library(tidyverse)
+library(janitor)
+library(brms)       # Bayesian multilevel models (Stan)
+library(tidybayes)  # tidy posteriors
+library(stringr)
+library(blavaan)    # Bayesian CFA
+
+options(mc.cores = parallel::detectCores()) # uses all the computer’s CPU
+set.seed(42)
+```
+
+# 2.) Load + tidy the data
+
+**Idea:** keep ID columns and all EP/IP items; make names simple (`snake_case`).
+
+```{r}
+dat_raw <- readr::read_delim(
+  "/Users/ece/Desktop/CaP Questionnaire/CaPQuestionnaire_Output_v2.csv",
+  delim = ";",
+  show_col_types = FALSE
+) %>% clean_names()
+
+# participant id column (auto-detect)
+subj_var <- if ("participants" %in% names(dat_raw)) "participants" else "participant"
+
+# fix "NA" strings in project and drop NA projects
+dat0 <- dat_raw %>%
+  mutate(project = na_if(trimws(project), "NA")) %>%
+  filter(!is.na(project))
+
+# item columns (all EP/IP items)
+item_cols <- names(dat0) %>% str_subset("^(ep|ip)\\d+")
+
+# keep IDs + items
+dat0 <- dat0 %>% select(all_of(c(subj_var, "project")), all_of(item_cols))
+
+
+```
+
+# 3.) Tell R these are **Likert (ordered)** answers
+
+**Why:** Likert is *ordered categories*, not metric numbers.
+
+```{r}
+likert_levels <- 1:7   # adjust if 5-point scale
+dat <- dat0 %>%
+  mutate(across(all_of(item_cols),
+                ~ factor(as.numeric(.), levels = likert_levels, ordered = TRUE)))
+
+```
+
+# 4.) Long format
+
+**Why:** one row = (participant × item × project × rating). We also create `block` = “ep” or “ip”.
+
+```{r}
+long <- dat %>%
+  pivot_longer(all_of(item_cols), names_to = "item", values_to = "rating") %>%
+  mutate(
+    block       = if_else(str_starts(item, "ep"), "ep", "ip"),
+    participant = as.factor(.data[[subj_var]]),
+    project     = as.factor(project),
+    item        = as.factor(item),
+    block       = factor(block, levels = c("ep","ip"))
+  ) %>%
+  filter(!is.na(project), !is.na(participant), !is.na(item), !is.na(rating)) %>%
+  droplevels()
+
+
+```
+
+# 5) Build the **designometrics** model (Bayesian, ordinal)
+
+**Explanations**
+
+- `block` checks if EP vs IP tends to be higher/lower overall.
+- `(1|participant)` = people have different baselines.
+- `(1|item)` = items vary in difficulty/severity.
+- `(1|project)` = **the design score** (what we care about).
+- **cumulative probit** = the right link for Likert (ordered categories).
+
+```{r}
+# Model specification:
+# - block = EP/IP difference
+# - (1|participant) = random intercept for each participant
+# - (1|item)        = random intercept for each item
+# - (1|project)     = random intercept for each project (our main interest)
+bf_cap <- bf(rating ~ block + (1|p|participant) + (1|i|item) + (1|d|project))
+
+# Fit model with cumulative probit link (suitable for Likert)
+fit_cap <- brm(
+  formula = bf_cap,
+  data    = long,
+  family  = cumulative(link = "probit"),
+  chains  = 4, iter = 4000, warmup = 1500,
+  control = list(adapt_delta = 0.99, max_treedepth = 12),
+  seed    = 42
+)
+
+# Check convergence and summary
+print(fit_cap)     
+plot(fit_cap)    # optional: check chain mixing visually
+
+pp_check(fit_cap, type = "bars_grouped", group = "block") # model fit check
+
+
+```
+
+# 6.) Turn the model into **project scores**
+
+**Idea:** ask the model for the **latent score** per (project × block), then average EP+IP to get **one score per project**. We include **only the project random effect** in predictions so we’re comparing designs fairly.
+
+```{r}
+# Prediction grid = all projects × both blocks (EP and IP)
+seen_projects <- levels(long$project)
+
+newdata_overall <- tidyr::crossing(
+  project = factor(seen_projects, levels = seen_projects),
+  block   = levels(long$block)
+)
+
+# Get posterior draws on the latent scale
+proj_draws <- newdata_overall %>%
+  add_linpred_draws(
+    object = fit_cap,
+    newdata = .,
+    re_formula = ~(1|d|project),   # only project RE, average out others
+    ndraws = 2000
+  )
+
+# Average EP+IP within each draw, then summarise across draws
+proj_scores <- proj_draws %>%
+  group_by(.draw, project) %>%
+  summarise(lp = mean(.linpred), .groups = "drop") %>%
+  group_by(project) %>%
+  summarise(
+    est = mean(lp),                   # best guess (posterior mean)
+    l90 = quantile(lp, 0.05),         # 90% lower bound
+    u90 = quantile(lp, 0.95),         # 90% upper bound
+    .groups = "drop"
+  ) %>%
+  arrange(desc(est))
+
+print(proj_scores)
+
+```
+
+**Interpretation:**
+
+- `est` = where the project sits on the **latent (probit)** favorability scale.
+
+- higher `est` = tends to elicit higher Likert categories.
+
+- `l90/u90` = uncertainty (90% credible interval). Overlapping intervals → differences uncertain.
+
+## Per-factor scores (EP vs IP)
+
+```{r}
+# Gives scores per project, split by EP and IP
+proj_block <- newdata_overall %>%
+  add_linpred_draws(
+    object = fit_cap,
+    newdata = .,
+    re_formula = ~(1|d|project),
+    ndraws = 2000
+  ) %>%
+  group_by(project, block) %>%
+  summarise(
+    est = mean(.linpred),
+    l90 = quantile(.linpred, 0.05),
+    u90 = quantile(.linpred, 0.95),
+    .groups = "drop"
+  ) %>%
+  arrange(project, block)
+
+print(proj_block)
+
+```
+
+## **(Optional) Pairwise probabilities** (e.g. “Pr(Project 5 \> Project 3)”):
+
+```{r}
+# --- Step 9: Build pairwise probability table -----------------------------
+
+# 1) Collapse proj_draws to one latent score per project per draw
+pw_draws <- proj_draws %>%
+  group_by(.draw, project) %>%
+  summarise(lp = mean(.linpred), .groups = "drop") %>%
+  pivot_wider(names_from = project, values_from = lp)
+
+# 2) Get all unique project IDs
+projects <- colnames(pw_draws)[-1]  # skip .draw
+
+# 3) Create empty matrix to store probabilities
+pairwise_mat <- matrix(NA, nrow = length(projects), ncol = length(projects),
+                       dimnames = list(projects, projects))
+
+# 4) Loop over all project pairs and compute probability
+for (i in seq_along(projects)) {
+  for (j in seq_along(projects)) {
+    if (i != j) {
+      pairwise_mat[i, j] <- mean(pw_draws[[ projects[i] ]] > pw_draws[[ projects[j] ]])
+    } else {
+      pairwise_mat[i, j] <- NA  # leave diagonal empty
+    }
+  }
+}
+
+# 5) Turn into tibble for nice printing
+pairwise_tbl <- as_tibble(pairwise_mat, rownames = "Project")
+
+print(pairwise_tbl, n = Inf)
+
+
+```
+
+How to read the table:
+
+- rows = “challenger project”
+
+- columns = “opponent project”
+
+- value = probability that **row \> column**
+
+# 7) **Bayesian CFA** to test the EP/IP factor structure (ordinal)
+
+**Idea:** tell the model “EP items load on EP; IP items on IP”. It estimates **loadings**, **factor correlation**, and **fit** (PPP).
+
+```{r}
+# Split items into EP and IP
+ep_items <- item_cols[str_starts(item_cols, "ep")]
+ip_items <- item_cols[str_starts(item_cols, "ip")]
+
+stopifnot(length(ep_items) >= 2, length(ip_items) >= 2)
+
+dat_cfa <- dat %>% select(all_of(item_cols))
+
+# Specify 2-factor model: EP =~ ep items, IP =~ ip items
+cap_model <- paste0(
+  "EP =~ ", paste(ep_items, collapse = " + "), "\n",
+  "IP =~ ", paste(ip_items, collapse = " + ")
+)
+cat(cap_model, "\n")
+
+# Fit Bayesian CFA with ordinal indicators
+fit_cfa <- bcfa(
+  model     = cap_model,
+  data      = dat_cfa,
+  ordered   = item_cols,
+  std.lv    = TRUE,       # fix factor variances
+  n.chains  = 4, burnin = 2000, sample = 4000
+)
+
+summary(fit_cfa, fit.measures = TRUE, standardized = TRUE)
+
+```
+
+**Interpretation guide:**
+
+- If **PPP \~ 0.5** and loadings are strong → good 2-factor structure.
+
+- If **PPP \~ 0.01** (very low) or loadings are weak/cross-loading → model misfit; consider:
+
+  - dropping or rewording weak items,
+
+  - allowing a **residual correlation** between two very similar items (theory-based),
+
+  - trying a **1 or 3-factor** model as a comparison.
+
+
+# Multilevel BCFA
+
+```{r}
+D_1 <- read_csv("data/D_combined.csv")
+```
+
+
+```{r}
+# Reshape long data (part, design, item, rating) to wide format for blavaan
+D_2 <- D_1 %>%
+  pivot_wider(
+    id_cols     = c(design, part),
+    names_from  = item,
+    values_from = rating
+  ) %>%
+  mutate(across(matches("^(ep|ip)\\d+"), as.numeric))
+
+# Identify EP and IP item columns
+item_cols_2l <- names(dat_cfa_2l) %>% str_subset("^(ep|ip)\\d+")
+ep_items     <- item_cols_2l[str_starts(item_cols_2l, "ep")]
+ip_items     <- item_cols_2l[str_starts(item_cols_2l, "ip")]
+
+stopifnot(length(ep_items) >= 2, length(ip_items) >= 2)
+
+# Specify 2-level CFA:
+# - level: 1 absorbs within-design (participant) nuisance variance
+# - level: 2 models the between-design (designometric) factor structure
+cap_model_2l <- paste0(
+  "level: 1\n",
+  "  EP =~ ", paste(ep_items, collapse = " + "), "\n",
+  "  IP =~ ", paste(ip_items, collapse = " + "), "\n",
+  "level: 2\n",
+  "  EP =~ ", paste(ep_items, collapse = " + "), "\n",
+  "  IP =~ ", paste(ip_items, collapse = " + ")
+)
+cat(cap_model_2l, "\n")
+
+# Fit two-level Bayesian CFA (continuous indicators; cluster = design)
+fit_cfa_2l <- bcfa(
+  model    = cap_model_2l,
+  data     = D_2,
+  cluster  = "design",
+  std.lv   = TRUE,       # fix factor variances at both levels
+  n.chains = 4, burnin = 2000, sample = 4000
+)
+
+summary(fit_cfa_2l, fit.measures = TRUE, standardized = TRUE)
+
+```

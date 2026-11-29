@@ -1,0 +1,222 @@
+{
+  "files": {
+    "Schmettow2025 - Martin Schmettow, Simone Borsci, Stéphanie M Van Den Berg - The Designometric Perspective and the Psychometric Fallacy in Developing User Experience Rating Scales - 2025.pdf": {
+      "size": 193547,
+      "mtime": 1795772851,
+      "biblio": {
+        "authors": [
+          {
+            "full_name": "Martin Schmettow",
+            "given_name": "Martin",
+            "surname": "Schmettow",
+            "email": "m.schmettow@utwente.nl",
+            "affiliation": {
+              "institution": "University of Twente",
+              "address": {
+                "settlement": "Enschede"
+              }
+            }
+          },
+          {
+            "full_name": "Simone Borsci",
+            "given_name": "Simone",
+            "surname": "Borsci",
+            "email": "s.borsci@utwente.nl",
+            "affiliation": {
+              "institution": "University of Twente",
+              "address": {
+                "settlement": "Enschede"
+              }
+            }
+          },
+          {
+            "full_name": "Stéphanie M Van Den Berg",
+            "given_name": "Stéphanie",
+            "middle_name": "M",
+            "surname": "Van Den Berg",
+            "email": "stephanie.vandenberg@utwente.nl",
+            "affiliation": {
+              "institution": "University of Twente",
+              "address": {
+                "settlement": "Enschede"
+              }
+            }
+          }
+        ],
+        "date": "2025-01-01",
+        "title": "The Designometric Perspective and the Psychometric Fallacy in Developing User Experience Rating Scales",
+        "doi": "10.2139/ssrn.5919583",
+        "url": "https://doi.org/10.2139/ssrn.5919583"
+      }
+    },
+    "Ballestin2025 - Giorgio Ballestin, Heike Diepeveen, Ece Alev Çatar, Simone Borsci - From Presence to Plausibility Towards a Comprehensive Questionnaire for the Full Mixed Reality Spectrum - 2025.pdf": {
+      "size": 1451271,
+      "mtime": 1795772800,
+      "biblio": {
+        "authors": [
+          {
+            "full_name": "Giorgio Ballestin",
+            "given_name": "Giorgio",
+            "surname": "Ballestin",
+            "email": "g.ballestin@marin.nl",
+            "orcid": "0000-0002-1435-3224",
+            "affiliation": {
+              "institution": "MARIN (Maritime Research Institute Netherlands)",
+              "department": "Department of Maritime Operations -Human Factors",
+              "address": {
+                "settlement": "Haagsteeg Wageningen",
+                "country": "The Netherlands"
+              }
+            }
+          },
+          {
+            "full_name": "Heike Diepeveen",
+            "given_name": "Heike",
+            "surname": "Diepeveen",
+            "orcid": "0009-0008-3642-7037",
+            "affiliation": {
+              "institution": "MARIN (Maritime Research Institute Netherlands)",
+              "department": "Department of Maritime Operations -Human Factors",
+              "address": {
+                "settlement": "Haagsteeg Wageningen",
+                "country": "The Netherlands"
+              }
+            }
+          },
+          {
+            "full_name": "Ece Alev Çatar",
+            "given_name": "Ece",
+            "surname": "Alev Çatar",
+            "orcid": "0009-0004-7156-3430",
+            "affiliation": {
+              "institution": "University of Twente",
+              "department": "Faculty of Behavioural, Management and Social Sciences (BMS), Cognition, Data and Education (CODE)",
+              "address": {
+                "settlement": "Drienerlolaan Enschede",
+                "country": "The Netherlands"
+              }
+            }
+          },
+          {
+            "full_name": "Simone Borsci",
+            "given_name": "Simone",
+            "surname": "Borsci",
+            "orcid": "0000-0002-3591-3577",
+            "affiliation": {
+              "institution": "University of Twente",
+              "department": "Faculty of Behavioural, Management and Social Sciences (BMS), Cognition, Data and Education (CODE)",
+              "address": {
+                "settlement": "Drienerlolaan Enschede",
+                "country": "The Netherlands"
+              }
+            }
+          }
+        ],
+        "date": "2025-05-14",
+        "title": "From Presence to Plausibility: Towards a Comprehensive Questionnaire for the Full Mixed Reality Spectrum",
+        "journal": "SN Computer Science",
+        "journal_abbrev": "SN COMPUT. SCI.",
+        "publisher": "Springer Science and Business Media LLC",
+        "issn": "2661-8907",
+        "eissn": "2661-8907",
+        "volume": "6",
+        "issue": "5",
+        "pages": "470",
+        "first_page": "470",
+        "doi": "10.1007/s42979-025-04002-4",
+        "url": "https://doi.org/10.1007/s42979-025-04002-4"
+      }
+    },
+    "Merkle2021 - Edgar C Merkle, Ellen Fitzsimmons, James Uanhoro, Ben Goodrich - Efficient Bayesian Structural Equation Modeling in iStani - 2021.pdf": {
+      "size": 559708,
+      "mtime": 1795777519,
+      "biblio": {
+        "authors": [
+          {
+            "full_name": "Edgar C Merkle",
+            "given_name": "Edgar",
+            "middle_name": "C",
+            "surname": "Merkle",
+            "affiliation": {
+              "institution": "University of Missouri"
+            }
+          },
+          {
+            "full_name": "Ellen Fitzsimmons",
+            "given_name": "Ellen",
+            "surname": "Fitzsimmons",
+            "affiliation": {
+              "institution": "University of Missouri"
+            }
+          },
+          {
+            "full_name": "James Uanhoro",
+            "given_name": "James",
+            "surname": "Uanhoro",
+            "affiliation": {
+              "institution": "Ohio State University"
+            }
+          },
+          {
+            "full_name": "Ben Goodrich",
+            "given_name": "Ben",
+            "surname": "Goodrich",
+            "affiliation": {
+              "institution": "Columbia University"
+            }
+          }
+        ],
+        "date": "2021",
+        "title": "Efficient Bayesian Structural Equation Modeling in <i>Stan</i>",
+        "journal": "Journal of Statistical Software",
+        "journal_abbrev": "J. Stat. Soft.",
+        "publisher": "Foundation for Open Access Statistic",
+        "issn": "1548-7660",
+        "eissn": "1548-7660",
+        "volume": "100",
+        "issue": "6",
+        "doi": "10.18637/jss.v100.i06",
+        "url": "https://doi.org/10.18637/jss.v100.i06"
+      }
+    },
+    "Rosseel2021 - Yves Rosseel - Evaluating the Observed LogLikelihood Function in TwoLevel Structural Equation Modeling with Missing Data From Formulas to R Code - 2021.pdf": {
+      "size": 514412,
+      "mtime": 1795777519,
+      "biblio": {
+        "authors": [
+          {
+            "full_name": "Yves Rosseel",
+            "given_name": "Yves",
+            "surname": "Rosseel",
+            "email": "yves.rosseel@ugent.be",
+            "orcid": "0000-0002-4129-4477",
+            "affiliation": {
+              "institution": "Ghent University",
+              "department": "Department of Data Analysis",
+              "address": {
+                "addr_line": "Henri Dunantlaan 1",
+                "post_code": "B-9000",
+                "settlement": "Ghent",
+                "country": "Belgium;"
+              }
+            }
+          }
+        ],
+        "date": "2021-06-07",
+        "title": "Evaluating the Observed Log-Likelihood Function in Two-Level Structural Equation Modeling with Missing Data: From Formulas to R Code",
+        "journal": "Psych",
+        "journal_abbrev": "Psych",
+        "publisher": "MDPI AG",
+        "issn": "2624-8611",
+        "eissn": "2624-8611",
+        "volume": "3",
+        "issue": "2",
+        "pages": "197-232",
+        "first_page": "197",
+        "last_page": "232",
+        "doi": "10.3390/psych3020017",
+        "url": "https://dx.doi.org/10.3390/psych3020017"
+      }
+    }
+  }
+}
